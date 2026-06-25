@@ -1,6 +1,10 @@
 import { apiClient } from './client'
-import type { Movement } from '../shared/types/movement'
-import type { PaginatedResponse } from '../shared/types/api'
+import type {
+  Movement,
+  MovementListResponse,
+  CreateMovementInput,
+  UpdateMovementInput,
+} from '../shared/types/movement'
 
 export interface MovementsFilters {
   page?: number
@@ -10,20 +14,27 @@ export interface MovementsFilters {
   authorId?: string
   categoryId?: string
   type?: string
-  search?: string
+  /** Texto libre — el backend lo recibe como `q`. */
+  q?: string
+  groupBy?: 'Day' | 'Week' | 'Month' | 'Quarter' | 'Year'
+  cursor?: string
 }
 
 export const movementsApi = {
   list: (groupId: string, filters?: MovementsFilters) =>
     apiClient
-      .get<PaginatedResponse<Movement>>(`/groups/${groupId}/movements`, { params: filters })
+      .get<MovementListResponse>(`/groups/${groupId}/movements`, { params: filters })
       .then((r) => r.data),
 
-  create: (groupId: string, data: Partial<Movement>) =>
+  get: (groupId: string, id: string) =>
+    apiClient.get<Movement>(`/groups/${groupId}/movements/${id}`).then((r) => r.data),
+
+  create: (groupId: string, data: CreateMovementInput) =>
     apiClient.post<Movement>(`/groups/${groupId}/movements`, data).then((r) => r.data),
 
-  update: (id: string, data: Partial<Movement>) =>
-    apiClient.put<Movement>(`/movements/${id}`, data).then((r) => r.data),
+  update: (groupId: string, id: string, data: UpdateMovementInput) =>
+    apiClient.put<Movement>(`/groups/${groupId}/movements/${id}`, data).then((r) => r.data),
 
-  delete: (id: string) => apiClient.delete(`/movements/${id}`),
+  delete: (groupId: string, id: string) =>
+    apiClient.delete(`/groups/${groupId}/movements/${id}`),
 }

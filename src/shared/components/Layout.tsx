@@ -1,5 +1,6 @@
 import { Outlet, NavLink } from 'react-router-dom'
 import Sidebar from './Sidebar'
+import { useBootstrap } from '../hooks/useBootstrap'
 
 const MOBILE_NAV = [
   {
@@ -58,6 +59,9 @@ const MOBILE_NAV = [
 ]
 
 export default function Layout() {
+  // Arranca la sesión: perfil + grupos + grupo activo.
+  useBootstrap()
+
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg)' }}>
       {/* Desktop sidebar */}
