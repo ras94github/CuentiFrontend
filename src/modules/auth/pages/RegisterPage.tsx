@@ -31,10 +31,14 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
 
   const { mutate, isPending, error } = useMutation({
-    mutationFn: () => authApi.register({ name, email, password }),
-    onSuccess: (data) => {
-      setTokens(data.accessToken, data.refreshToken)
-      setUser(data.user)
+    mutationFn: async () => {
+      const auth = await authApi.register({ name, email, password })
+      setTokens(auth.accessToken, auth.refreshToken)
+      const profile = await authApi.me()
+      return profile
+    },
+    onSuccess: (profile) => {
+      setUser(profile)
       navigate('/')
     },
   })
@@ -100,7 +104,10 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={(e) => { e.preventDefault(); mutate() }} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <form
+            onSubmit={(e) => { e.preventDefault(); mutate() }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+          >
             <div>
               <label style={labelStyle}>Nombre</label>
               <input
@@ -154,7 +161,14 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <div style={{ marginTop: 18, textAlign: 'center', font: "400 12.5px 'Hanken Grotesk'", color: 'var(--muted)' }}>
+          <div
+            style={{
+              marginTop: 18,
+              textAlign: 'center',
+              font: "400 12.5px 'Hanken Grotesk'",
+              color: 'var(--muted)',
+            }}
+          >
             ¿Ya tienes cuenta?{' '}
             <Link to="/login" style={{ color: 'var(--accent-ink)', textDecoration: 'none', fontWeight: 600 }}>
               Inicia sesión

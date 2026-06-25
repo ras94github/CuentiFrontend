@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { LoginRequest, RegisterRequest, AuthResponse } from '../shared/types/auth'
+import type { LoginRequest, RegisterRequest, AuthResponse, UserProfile } from '../shared/types/auth'
 
 export const authApi = {
   login: (data: LoginRequest) =>
@@ -8,10 +8,14 @@ export const authApi = {
   register: (data: RegisterRequest) =>
     apiClient.post<AuthResponse>('/auth/register', data).then((r) => r.data),
 
+  me: () =>
+    apiClient.get<UserProfile>('/auth/me').then((r) => r.data),
+
   refresh: (refreshToken: string) =>
     apiClient
-      .post<{ accessToken: string; refreshToken: string }>('/auth/refresh', { refreshToken })
+      .post<AuthResponse>('/auth/refresh', { refreshToken })
       .then((r) => r.data),
 
-  logout: () => apiClient.post('/auth/logout'),
+  logout: (refreshToken: string) =>
+    apiClient.post('/auth/logout', { refreshToken }),
 }

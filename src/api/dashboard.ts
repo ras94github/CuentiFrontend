@@ -1,46 +1,59 @@
 import { apiClient } from './client'
 
-export interface DashboardKpi {
-  spentThisMonth: number
-  contributedByYou: number
-  contributedByOthers: number
-  forecastThisMonth: number
-  netBalance?: number
+// ─── Tipos que refleja el backend exactamente ────────────────────────────────
+
+export type MovementType = 'Expense' | 'Income' | 'Savings' | 'Settlement'
+
+export interface SplitResponse {
+  userId: string
+  allocatedAmount: number
+  pct?: number
 }
 
-export interface SpendingPoint {
-  date: string
-  accumulated: number
-  forecast?: number
-}
-
-export interface RecentMovement {
+/** MovementResponse tal como devuelve el backend */
+export interface BackendMovement {
   id: string
-  authorName: string
-  authorAvatarUrl?: string
-  categoryName: string
-  categoryColor: string
+  groupId: string
+  authorId: string
+  type: MovementType
   amount: number
   currency: string
-  date: string
+  date: string        // "YYYY-MM-DD" (DateOnly)
+  categoryId?: string
   concept: string
-  type: string
+  isSavings: boolean
+  splits: SplitResponse[]
 }
 
-export interface ActiveAlert {
-  categoryName: string
-  percentage: number
-  type: 'early' | 'exceeded' | 'forecast'
+export interface AccumulatedPoint {
+  date: string        // "YYYY-MM-DD"
+  amount: number
+  projected: boolean
 }
 
-export interface DashboardData {
-  kpis: DashboardKpi
-  spendingSeries: SpendingPoint[]
-  recentMovements: RecentMovement[]
-  activeAlerts: ActiveAlert[]
+export interface DashboardAlertInfo {
+  categoryId?: string
+  categoryName?: string
+  alertType: string   // "EarlyWarning" | "LimitExceeded" | "ForecastExceeded"
+  spent: number
+  limit: number
 }
+
+/** Respuesta exacta de GET /api/v1/groups/{id}/dashboard */
+export interface DashboardResponse {
+  spentThisMonth: number
+  myContribution: number
+  othersContribution: number
+  netBalance?: number
+  forecastNextMonth?: number
+  accumulatedSeries: AccumulatedPoint[]
+  activeAlerts: DashboardAlertInfo[]
+  recentMovements: BackendMovement[]
+}
+
+// ─── API ─────────────────────────────────────────────────────────────────────
 
 export const dashboardApi = {
   get: (groupId: string) =>
-    apiClient.get<DashboardData>(`/groups/${groupId}/dashboard`).then((r) => r.data),
+    apiClient.get<DashboardResponse>(`/groups/${groupId}/dashboard`).then((r) => r.data),
 }

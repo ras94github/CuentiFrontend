@@ -6,8 +6,14 @@ import RecentMovements from '../components/RecentMovements'
 import EmptyState from '../../../shared/components/EmptyState'
 
 function fmt(amount: number) {
-  const str = amount.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return str.replace('.', ' ') // thin-space thousands separator look
+  // Devuelve "2.847,50" para que KpiCard lo separe en entero/decimal
+  return amount.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+const ALERT_TYPE_LABELS: Record<string, string> = {
+  EarlyWarning: 'alerta temprana',
+  LimitExceeded: 'límite superado',
+  ForecastExceeded: 'previsión superada',
 }
 
 export default function DashboardPage() {
@@ -42,7 +48,6 @@ export default function DashboardPage() {
     )
   }
 
-  const kpis = data?.kpis
   const currency = activeGroup.currency ?? '€'
   const now = new Date()
   const monthLabel = now.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
@@ -61,74 +66,84 @@ export default function DashboardPage() {
 
       {/* KPI grid */}
       <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: 13,
-        }}
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 13 }}
       >
         <KpiCard
           label="Gastado este mes"
-          value={isLoading ? '—' : fmt(kpis?.spentThisMonth ?? 0)}
+          value={isLoading ? '0,00' : fmt(data?.spentThisMonth ?? 0)}
           currency={currency}
           loading={isLoading}
         />
         <KpiCard
           label="Aportado por ti"
-          value={isLoading ? '—' : fmt(kpis?.contributedByYou ?? 0)}
+          value={isLoading ? '0,00' : fmt(data?.myContribution ?? 0)}
           currency={currency}
           loading={isLoading}
         />
         <KpiCard
           label="Aportado por otros"
-          value={isLoading ? '—' : fmt(kpis?.contributedByOthers ?? 0)}
+          value={isLoading ? '0,00' : fmt(data?.othersContribution ?? 0)}
           currency={currency}
           loading={isLoading}
         />
-        <KpiCard
-          label="Previsión del mes"
-          value={isLoading ? '—' : fmt(kpis?.forecastThisMonth ?? 0)}
-          currency={currency}
-          sub="Estimación hasta fin de mes"
-          loading={isLoading}
-        />
+        {activeGroup.mode === 'Reparto' && data?.netBalance !== undefined ? (
+          <KpiCard
+            label="Saldo neto"
+            value={fmt(Math.abs(data.netBalance ?? 0))}
+            currency={currency}
+            sub={data.netBalance >= 0 ? 'A tu favor' : 'Debes al grupo'}
+            loading={isLoading}
+          />
+        ) : (
+          <KpiCard
+            label="Previsión mes siguiente"
+            value={isLoading ? '0,00' : fmt(data?.forecastNextMonth ?? 0)}
+            currency={currency}
+            sub="Estimación basada en ritmo actual"
+            loading={isLoading}
+          />
+        )}
       </div>
 
-      {/* Alerts */}
+      {/* Active alerts */}
       {data?.activeAlerts && data.activeAlerts.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {data.activeAlerts.map((alert, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '10px 14px',
-                background: alert.type === 'exceeded' ? 'var(--danger-soft)' : 'var(--warn-soft)',
-                border: `1px solid ${alert.type === 'exceeded' ? '#e8c9c1' : '#e8d9c1'}`,
-                borderRadius: 10,
-                font: "500 12.5px 'Hanken Grotesk'",
-                color: alert.type === 'exceeded' ? 'var(--danger)' : 'var(--warn)',
-              }}
-            >
-              <span>{alert.type === 'exceeded' ? '⚠' : '●'}</span>
-              <span>
-                {alert.categoryName}: {alert.percentage}% del presupuesto
-                {alert.type === 'exceeded' ? ' superado' : alert.type === 'early' ? ' alcanzado' : ' previsto'}
-              </span>
-            </div>
-          ))}
+          {data.activeAlerts.map((alert, i) => {
+            const pct = alert.limit > 0 ? Math.round((alert.spent / alert.limit) * 100) : 0
+            const isExceeded = alert.alertType === 'LimitExceeded'
+            return (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '10px 14px',
+                  background: isExceeded ? 'var(--danger-soft)' : 'var(--warn-soft)',
+                  border: `1px solid ${isExceeded ? '#e8c9c1' : '#e8d9c1'}`,
+                  borderRadius: 10,
+                  font: "500 12.5px 'Hanken Grotesk'",
+                  color: isExceeded ? 'var(--danger)' : 'var(--warn)',
+                }}
+              >
+                <span>{isExceeded ? '⚠' : '●'}</span>
+                <span>
+                  {alert.categoryName ?? 'Categoría'}: {pct}% del límite —{' '}
+                  {ALERT_TYPE_LABELS[alert.alertType] ?? alert.alertType}
+                </span>
+              </div>
+            )
+          })}
         </div>
       )}
 
-      {/* Chart */}
-      {(isLoading || (data?.spendingSeries && data.spendingSeries.length > 0)) && (
-        <SpendingChart data={data?.spendingSeries ?? []} currency={currency} />
+      {/* Spending chart */}
+      {(isLoading || (data?.accumulatedSeries && data.accumulatedSeries.length > 0)) && (
+        <SpendingChart data={data?.accumulatedSeries ?? []} currency={currency} />
       )}
 
       {/* Recent movements */}
-      <RecentMovements movements={data?.recentMovements ?? []} currency={currency} />
+      <RecentMovements movements={data?.recentMovements ?? []} />
     </div>
   )
 }

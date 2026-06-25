@@ -43,6 +43,7 @@ apiClient.interceptors.response.use(
 
     isRefreshing = true
     try {
+      // POST /auth/refresh espera { "refreshToken": "..." }
       const { data } = await axios.post('/api/v1/auth/refresh', { refreshToken })
       setTokens(data.accessToken, data.refreshToken)
       pendingRequests.forEach((cb) => cb(data.accessToken))

@@ -7,15 +7,15 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts'
-import type { SpendingPoint } from '../../../api/dashboard'
+import type { AccumulatedPoint } from '../../../api/dashboard'
 
 interface SpendingChartProps {
-  data: SpendingPoint[]
+  data: AccumulatedPoint[]
   currency?: string
 }
 
 function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+  return new Date(d + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 }
 
 function fmtAmount(v: number, currency: string) {
@@ -23,6 +23,15 @@ function fmtAmount(v: number, currency: string) {
 }
 
 export default function SpendingChart({ data, currency = '€' }: SpendingChartProps) {
+  // Separamos puntos reales de proyectados para dibujar dos series
+  const chartData = data.map((p) => ({
+    date: p.date,
+    accumulated: p.projected ? undefined : p.amount,
+    forecast: p.projected ? p.amount : undefined,
+    // Para que la línea de forecast tenga continuidad desde el último real
+    forecastFull: p.amount,
+  }))
+
   return (
     <div
       style={{
@@ -50,7 +59,7 @@ export default function SpendingChart({ data, currency = '€' }: SpendingChartP
       </div>
 
       <ResponsiveContainer width="100%" height={200}>
-        <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+        <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="gradAccum" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#1f6f54" stopOpacity={0.18} />
@@ -99,6 +108,7 @@ export default function SpendingChart({ data, currency = '€' }: SpendingChartP
             strokeWidth={2}
             fill="url(#gradAccum)"
             dot={false}
+            connectNulls={false}
             activeDot={{ r: 4, fill: '#1f6f54', strokeWidth: 0 }}
           />
           <Area
@@ -110,6 +120,7 @@ export default function SpendingChart({ data, currency = '€' }: SpendingChartP
             strokeDasharray="4 3"
             fill="url(#gradForecast)"
             dot={false}
+            connectNulls={false}
             activeDot={{ r: 3, fill: '#98a09b', strokeWidth: 0 }}
           />
         </AreaChart>

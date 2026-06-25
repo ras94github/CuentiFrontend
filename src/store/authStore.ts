@@ -1,19 +1,13 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-
-interface User {
-  id: string
-  email: string
-  name: string
-  avatarUrl?: string
-}
+import type { UserProfile } from '../shared/types/auth'
 
 interface AuthState {
   accessToken: string | null
   refreshToken: string | null
-  user: User | null
+  user: UserProfile | null
   setTokens: (access: string, refresh: string) => void
-  setUser: (user: User) => void
+  setUser: (user: UserProfile) => void
   logout: () => void
 }
 
